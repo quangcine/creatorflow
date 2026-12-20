@@ -1156,6 +1156,19 @@ def check_idea(
             if "chưa kiểm" in row_low or re.search(r"\btbd\b", row_low):
                 failures.append(f"IDEA_UNVERIFIED_FACT row={idx}")
 
+    # Verify at least 2 distinct self-review rounds in '### Nhật ký tự review'
+    review_match = re.search(
+        r"^###\s+Nhật ký tự review[^\n]*\n(.*?)(?=^##+\s|\Z)",
+        full_txt,
+        flags=re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    )
+    review_rounds: List[str] = []
+    if review_match:
+        review_rounds = sorted(set(re.findall(r"(?i)(?:vòng|round)\s*([1-9])", review_match.group(1))))
+    print(f"IDEA_REVIEW_ROUNDS={len(review_rounds)}")
+    if len(review_rounds) < 2:
+        failures.append(f"IDEA_MIN_2_REVIEWS_REQUIRED found={len(review_rounds)}")
+
     filtered_low = strip_rule_reminder_lines(full_txt).lower()
     cta_pats = ch_cfg.get("forbiddenCtaPatterns")
     if isinstance(cta_pats, list):

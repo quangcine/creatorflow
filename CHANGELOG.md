@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.1.2 (2026-12-21)
+
+- Bổ sung **vòng lặp tự review & tự sửa 2-3 vòng bắt buộc** trước khi trình chủ dự án duyệt chốt (Vòng 1: `check` + Fact-Check độc lập; Vòng 2: mật độ tên riêng TTS, lực Hook 3s, chống giẫm chân tập kề cận `STT -2 .. +2`, tính khả thi dựng hình; Vòng 3: khóa đồng bộ chéo, ghi `### Nhật ký tự review` và chốt `CHECK_PASS`).
+- Nâng cấp `creatorrole.py check --stage idea` in `IDEA_REVIEW_ROUNDS=<n>` và chặn cứng `IDEA_MIN_2_REVIEWS_REQUIRED` khi thiếu mục `### Nhật ký tự review` hoặc có dưới 2 vòng khác nhau.
+- Chuẩn hóa **ranh giới tự sửa vs hỏi chủ dự án**, cập nhật `index desc` và **báo cáo 4 phần** trong `rulebook/Roles.md`, `rulebook/roles/creative.md` và skill `review`.
+
 ## 0.1.1 (2026-12-21)
 
 - Bổ sung **khuôn chuẩn 6 mục** cho tệp Idea Draft trong `rulebook/roles/creative.md` (giữ Mục 5 và 6 gọn 3-5 gạch đầu dòng).
