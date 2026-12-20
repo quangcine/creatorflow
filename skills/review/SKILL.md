@@ -1,19 +1,19 @@
 ---
 name: review
 description: >-
-  Tự review và tự sửa 2-3 vòng liên tiếp (QC tự động, Fact-Check Gate, rà thực chiến TTS/Hook/trùng tập kề cận)
-  cho Ý tưởng (Bước 1), Kịch bản thoại (Bước 2) và JSON chia hình (Bước 4) bằng creatorrole.py check trước khi
-  trình chủ dự án duyệt vòng chốt từ Draft sang Pass.
+  Tự review và tự sửa 2-3 vòng liên tiếp bắt buộc (QC tự động, Fact-Check Gate, rà thực chiến TTS/Hook/
+  chống trùng tập kề cận/nhịp cắt/bản quyền media) cho Ý tưởng (Bước 1), Kịch bản thoại (Bước 2) và JSON
+  chia cảnh (Bước 4) bằng creatorrole.py check trước khi trình chủ dự án duyệt vòng chốt từ Draft sang Pass.
 ---
 
-# review: Vòng lặp tự review & tự sửa 2-3 vòng (CreatorFlow)
+# review: Vòng lặp tự review & tự sửa 2-3 vòng bắt buộc (CreatorFlow)
 
-Không đẩy bản nháp thô cho chủ dự án làm người bắt lỗi đầu tiên. Luôn tự chạy **2-3 vòng review và tự sửa liên tiếp** (bắt buộc cho `Idea_Draft` và được `creatorrole.py check --stage idea` chặn cứng nếu `< 2` vòng; khuyến nghị cho `Script_Draft` và `Visual_Draft`).
+Không đẩy bản nháp thô cho chủ dự án làm người bắt lỗi đầu tiên. Bắt buộc tự chạy **2-3 vòng review và tự sửa liên tiếp** cho **cả 3 giai đoạn: `Idea_Draft`, `Script_Draft` và `Visual_Draft`**. Cửa `creatorrole.py check` chặn cứng nếu `< 2` vòng (`IDEA_REVIEW_ROUNDS`, `SCRIPT_REVIEW_ROUNDS`, `VISUAL_REVIEW_ROUNDS`).
 
 ## A. Vòng lặp 3 vòng cho Ý tưởng (Bước 1 - `Idea_Draft`)
 
 ### Vòng 1: Kiểm máy (`check`) + Fact-Check độc lập + Tự sửa
-1. Chạy cửa kiểm bằng máy:
+1. Chạy:
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/creatorrole.py" check <episode_id> --channel <channel> --stage idea
    ```
@@ -22,42 +22,75 @@ Không đẩy bản nháp thô cho chủ dự án làm người bắt lỗi đ�
 3. Tự sửa toàn bộ lỗi Vòng 1 ngay trong tệp `01_IDEA/Idea_List/<id>.md`.
 
 ### Vòng 2: Rà thực chiến sản xuất & Chống giẫm chân series + Tự sửa
-1. **Mật độ tên riêng nước ngoài cho TTS:** dàn ý thoại chỉ giữ 1-2 tên mang tính biểu tượng; tên phụ/đầy đủ dồn vào Mục 2 để tránh vấp/ngọng giọng đọc AI.
+1. **Mật độ tên riêng nước ngoài & thuật ngữ ngành cho TTS:** dàn ý thoại chỉ giữ 1-2 tên mang tính biểu tượng (tên phụ dồn vào Mục 2) và 1-2 thuật ngữ cốt lõi theo trình tự **giải thích đời thường trước -> gọi tên sau**.
 2. **Lực Hook 3 giây:** kéo nghịch lý mạnh nhất lên ngay câu Hook (`<= hookMaxWords`), tránh lối viết học thuật giấu điểm đắt giá về cuối.
 3. **Chống giẫm chân tập kề cận (`STT -2 .. +2`):** dùng `grep`/`sed` đọc vài dòng quanh tập hiện tại trong `Backbone_<Channel>.md` để tránh ăn lẹm khái niệm của tập trước/sau trong cùng Chương.
 4. **Tính khả thi dựng hình & độ gọn Mục 5-6:** bối cảnh/cơ chế phải dựng minh họa được rõ ràng; Mục 5-6 giữ gọn 3-5 gạch đầu dòng. Tự sửa toàn bộ lỗi Vòng 2 ngay trong tệp Idea.
 
 ### Vòng 3: Khóa đồng bộ chéo, ghi nhật ký & Chốt máy
 1. Rà đồng bộ từ Mục 1 đến Mục 6 sau các lần sửa.
-2. Ghi gọn từng vòng vào mục con **`### Nhật ký tự review`** trong Mục 6:
-   ```markdown
-   ### Nhật ký tự review
-   - **Vòng 1 (CHECK + Fact-Check):** <lỗi bắt được & đã sửa gì, hoặc Đạt>
-   - **Vòng 2 (Thực chiến TTS / Hook / Chống trùng tập kề cận / Dựng hình):** <lỗi bắt được & đã sửa gì, hoặc Đạt>
-   - **Vòng 3 (Đồng bộ chéo & Chốt máy):** <khóa đồng bộ, kết quả CHECK_PASS>
-   ```
-3. Chạy lại `creatorrole.py check <episode_id> --channel <channel> --stage idea` tới khi đạt `CHECK_PASS` (`IDEA_REVIEW_ROUNDS >= 2`).
-4. Cập nhật ghi chú hàng đợi:
+2. Ghi gọn từng vòng vào mục con **`### Nhật ký tự review`** trong Mục 6 (`Vòng 1`, `Vòng 2`, `Vòng 3`).
+3. Chạy lại `creatorrole.py check <episode_id> --channel <channel> --stage idea` tới khi `CHECK_PASS` (`IDEA_REVIEW_ROUNDS >= 2`).
+4. Cập nhật ghi chú: `creatorrole.py index desc Idea_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"`.
+
+## B. Vòng lặp 3 vòng cho Kịch bản (Bước 2 - `Script_Draft`)
+
+### Vòng 1: Kiểm máy (`check`) + Đối chiếu Fact-Check + Tự sửa
+1. Chạy:
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/creatorrole.py" index desc Idea_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/creatorrole.py" check <episode_id> --channel <channel> --stage script
    ```
+   *(Kiểm số từ TTS, Hook, câu kết, CTA/từ khóa cấm, `0` ký tự cấm, `SCRIPT_REVIEW_ROUNDS >= 2`.)*
+2. Đối chiếu `01_IDEA/Idea_List/<id>.md` để không tự thêm mốc/tên/số liệu chưa có nguồn Fact-Check (chi tiết mới phải kiểm nguồn thật trước). Tự sửa lỗi Vòng 1.
 
-## B. Kịch bản (Bước 2) & Chia hình (Bước 4)
+### Vòng 2: Nhịp kể, thuật ngữ ngành & thực chiến TTS + Tự sửa
+1. Kiểm câu chuyện mở đầu thật, nhịp chuyển ý, quy tắc thương hiệu theo tài liệu kênh.
+2. Kiểm 1-2 thuật ngữ ngành cốt lõi đúng trình tự **giải thích đời thường trước -> gọi tên sau**, kèm gợi ý nhãn `callout` ở Phần 1.
+3. Đọc nhẩm Phần 2 soát vấp TTS (mật độ tên riêng nước ngoài, cách đọc số, ngắt câu tự nhiên, không markdown/ngoặc). Tự sửa lỗi Vòng 2.
 
-Chạy `check <episode_id> --channel <channel> --stage <script|visual|all>` trước khi đọc mắt, sau đó tự rà 2 vòng:
-- **Kịch bản:** câu chuyện mở đầu thật, nhịp đọc TTS, mật độ tên riêng, quy tắc thương hiệu -> tự sửa -> chạy lại `CHECK_PASS`.
-- **Chia hình:** kiểm `12_FOOTAGE/by_idea/<id>/`, không có đường dẫn `13_REFERENCE/`, đủ tài nguyên SFX/3D -> tự sửa -> chạy lại `CHECK_PASS`.
+### Vòng 3: Khóa đồng bộ Phần 1 <-> Phần 2, ghi nhật ký & Chốt máy
+1. Đối chiếu đồng bộ Phần 1 và Phần 2 sau khi sửa.
+2. Ghi gọn **`### Nhật ký tự review`** (`Vòng 1`, `Vòng 2`, `Vòng 3`) ở **cuối Phần 1 (ngay trước `## Phần 2`)** để giữ Phần 2 sạch 100% cho TTS.
+3. Chạy lại `check --stage script` tới khi `CHECK_PASS` (`SCRIPT_REVIEW_ROUNDS >= 2`).
+4. Cập nhật ghi chú: `creatorrole.py index desc Script_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"`.
 
-## C. Ranh giới tự sửa vs hỏi chủ dự án
+## C. Vòng lặp 3 vòng cho Chia cảnh (Bước 4 - `Visual_Draft`)
 
-- **Tự sửa ngay:** lỗi chính tả/khuôn, ký tự cấm, nguồn Fact-Check thật, mật độ tên riêng TTS, làm sắc câu Hook đúng ý gốc, khoanh ranh giới tránh trùng tập kề cận, thu gọn Mục 5-6.
-- **Dừng lại hỏi chủ dự án:** đổi định vị kênh, đổi đề tài cốt lõi khỏi Backbone, dữ kiện lịch sử còn tranh cãi lớn, hoặc đề xuất hủy tập sang `Idea_Cancel`.
+### Vòng 1: Kiểm máy (`check`) + Bản quyền media + Timing & Catalog + Tự sửa
+1. Chạy:
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/creatorrole.py" check <episode_id> --channel <channel> --stage visual
+   ```
+   *(Kiểm cú pháp JSON, số Set/Shot, thời lượng từng shot, `0` đường dẫn `13_REFERENCE/`, `VISUAL_REVIEW_ROUNDS >= 2`.)*
+2. Kiểm đã tra `12_FOOTAGE/by_idea/<id>/` và `12_FOOTAGE/catalog.json`; timing `startSec`/`endSec` khớp `audioDurationSec`; model 3D tồn tại trong `10_ASSETS/3d_models/catalog.json` (thiếu thì gắn cờ thiếu). Tự sửa lỗi Vòng 1.
 
-## D. Báo cáo 4 phần & Xin duyệt vòng chốt
+### Vòng 2: Nhịp cắt, vùng an toàn, `callout`, thương hiệu & âm thanh + Tự sửa
+1. Tránh lặp 2 shot liền kề cùng góc máy trong 1 bối cảnh; xen kẽ 3D và 2D.
+2. Kiểm vùng an toàn khung cắt, `callout` thuật ngữ ngành đúng giây gọi tên, `brandPlacement` đúng giai đoạn, `sfxTags`/`bgmTag` khớp `10_ASSETS/audio/library.json` và giới hạn tài nguyên phần cứng dự án. Tự sửa lỗi Vòng 2.
+
+### Vòng 3: Khóa đồng bộ `sceneSets` <-> `shots`, ghi `selfReviewLog` & Chốt máy
+1. Kiểm mọi `shot.setId` (khi `renderMode: "3d"`) khớp `sceneSets[]`.
+2. Ghi mảng **`selfReviewLog`** ở cấp gốc JSON (tối thiểu 2 phần tử khác vòng, khuyến nghị 3):
+   ```json
+   "selfReviewLog": [
+     { "round": 1, "focus": "CHECK + bản quyền + timing + catalog", "issuesFound": "...", "fixesApplied": "..." },
+     { "round": 2, "focus": "Nhịp cắt + vùng an toàn + callout + SFX", "issuesFound": "...", "fixesApplied": "..." },
+     { "round": 3, "focus": "Đồng bộ setId + CHECK_PASS", "issuesFound": "...", "fixesApplied": "..." }
+   ]
+   ```
+3. Chạy lại `check --stage visual` tới khi `CHECK_PASS` (`VISUAL_REVIEW_ROUNDS >= 2`).
+4. Cập nhật ghi chú: `creatorrole.py index desc Visual_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"`.
+
+## D. Ranh giới tự sửa vs hỏi chủ dự án
+
+- **Tự sửa ngay:** lỗi chính tả/khuôn/JSON, ký tự cấm, nguồn Fact-Check thật, số từ TTS, độ dài Hook, câu kết, mật độ tên riêng TTS, trật tự thuật ngữ, khoanh ranh giới tránh trùng tập kề cận, thu gọn Mục 5-6, số Set/Shot, thời lượng, lặp góc máy, sót `callout`/`brandPlacement`/`sfxTags`, dính `13_REFERENCE/`, lệch `setId`.
+- **Dừng lại hỏi chủ dự án:** đổi định vị kênh, đổi đề tài cốt lõi khỏi Backbone, đổi góc tiếp cận đã chốt ở `Idea_Pass`, dữ kiện lịch sử còn tranh cãi lớn, đề xuất hủy tập sang `Idea_Cancel`, thiếu model bắt buộc cần chuyển `Visual_Wait`, chờ bổ sung footage thật, đổi phong cách hình ảnh.
+
+## E. Báo cáo 4 phần & Xin duyệt vòng chốt
 
 1. **Số vòng đã tự review** (kèm `CHECK_PASS` và số liệu đo được).
 2. **Lỗi đã phát hiện theo từng vòng** (`Vòng 1`, `Vòng 2`, `Vòng 3`).
-3. **Đã tự sửa những gì** (kèm tóm tắt nguồn Fact-Check ở Bước 1).
-4. **Xin duyệt vòng chốt:** mời chủ dự án **Duyệt chuyển sang `<Bảng_Pass>`** hoặc **Comment sửa thêm**.
+3. **Đã tự sửa những gì** (kèm tóm tắt nguồn Fact-Check ở Bước 1, số từ TTS ở Bước 2, hoặc số Set/Shot & tài nguyên thiếu ở Bước 4).
+4. **Xin duyệt vòng chốt:** mời chủ dự án **Duyệt chuyển sang `<Bảng_Pass>`** (hoặc `Visual_Wait` nếu thiếu model) hoặc **Comment sửa thêm**.
 
 Chỉ sau khi chủ dự án duyệt mới gọi `index move <episode_id> <Bảng_Draft> <Bảng_Pass>`.

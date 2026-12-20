@@ -1,6 +1,6 @@
 {
   "name": "creatorflow",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Quy trình 5 vai sản xuất nội dung (Creative, Writer, Artist, Producer, Publisher) kèm sổ vai Active-Role.md, mục lục 10 bước, cửa QC tự động, đo ngữ cảnh và sổ nợ cho nhiều phiên AI song song.",
   "author": {
     "name": "quangcine"

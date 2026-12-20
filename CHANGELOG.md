@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.1.3 (2026-12-21)
+
+- Mở rộng **vòng lặp tự review & tự sửa 2-3 vòng bắt buộc** từ `Idea_Draft` sang cả **`Script_Draft` (Bước 2)** và **`Visual_Draft` (Bước 4)** trong `rulebook/Roles.md`, `rulebook/roles/writer.md`, `rulebook/roles/artist.md` và skill `review`.
+- Nâng cấp `scripts/creatorrole.py check`: tách gọn `extract_tts_section()` dừng trước `### Nhật ký tự review` / `## Phần 3` (tránh làm sai số từ TTS), thêm kiểm `SCRIPT_REVIEW_ROUNDS` / `SCRIPT_MIN_2_REVIEWS_REQUIRED` (Markdown) và `VISUAL_REVIEW_ROUNDS` / `VISUAL_MIN_2_REVIEWS_REQUIRED` (mảng `selfReviewLog` ở cấp gốc JSON, bỏ qua dict rỗng).
+
 ## 0.1.2 (2026-12-21)
 
 - Bổ sung **vòng lặp tự review & tự sửa 2-3 vòng bắt buộc** trước khi trình chủ dự án duyệt chốt (Vòng 1: `check` + Fact-Check độc lập; Vòng 2: mật độ tên riêng TTS, lực Hook 3s, chống giẫm chân tập kề cận `STT -2 .. +2`, tính khả thi dựng hình; Vòng 3: khóa đồng bộ chéo, ghi `### Nhật ký tự review` và chốt `CHECK_PASS`).

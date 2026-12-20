@@ -12,8 +12,13 @@
 2. Kiểm **`12_FOOTAGE/by_idea/<id>/`** và `12_FOOTAGE/catalog.json` trước để ưu tiên ghép media sạch bản quyền (`renderMode: "footage"`).
 3. **Luật bản quyền:** tuyệt đối không kéo bất kỳ media nào từ `13_REFERENCE/` vào tệp chia hình JSON.
 4. Viết `04_VISUAL/Visual_List/<id>.json` (số Set/Shot và thời lượng theo `00_BLUEPRINT/channels/<channel>.json`).
-5. Chạy **`creatorrole.py check <id> --channel <channel>`** tới khi `CHECK_PASS`.
-6. Thêm `Visual_Draft`, chuyển `Audio_Pass -> Audio_Done`. Thiếu model/tài nguyên thì chuyển `Visual_Draft -> Visual_Wait`. Duyệt xong chuyển `Visual_Draft -> Visual_Pass`.
+5. **Bắt buộc chạy `/creatorflow:review` (tự review & tự sửa 2-3 vòng liên tiếp):**
+   - **Vòng 1:** chạy `creatorrole.py check <id> --channel <channel> --stage visual` (JSON hợp lệ, số Set/Shot, thời lượng, `0` đường dẫn `13_REFERENCE/`); kiểm đã tra `12_FOOTAGE/`, timing khớp `audioDurationSec` và model có thật trong `10_ASSETS/3d_models/catalog.json` -> tự sửa.
+   - **Vòng 2:** tránh lặp góc máy liền kề, xen kẽ 3D và 2D, vùng an toàn khung cắt, nhãn `callout` thuật ngữ ngành, thương hiệu, `sfxTags`/`bgmTag` khớp `10_ASSETS/audio/library.json` và giới hạn tài nguyên theo cấu hình phần cứng dự án -> tự sửa.
+   - **Vòng 3:** khóa đồng bộ mọi `shot.setId` khớp `sceneSets[]`, ghi mảng `selfReviewLog` ở cấp gốc JSON (`round: 1, 2, 3`, kèm `focus`, `issuesFound`, `fixesApplied`), chạy lại `check --stage visual` tới khi `CHECK_PASS` (`VISUAL_REVIEW_ROUNDS >= 2`).
+   - **Ranh giới tự sửa vs hỏi:** tự sửa lỗi JSON, số Set/Shot, thời lượng, lặp góc máy, sót `callout`/`brandPlacement`/`sfxTags`, dính `13_REFERENCE/`, lệch `setId`; dừng hỏi khi thiếu model bắt buộc cần chuyển `Visual_Wait`, chờ footage thật, hoặc đổi phong cách hình ảnh.
+6. Thêm `Visual_Draft` (`Ghi chú=Đã tự review <n> vòng - CHECK_PASS - Chờ chốt`; cập nhật dòng cũ dùng `index desc`), chuyển `Audio_Pass -> Audio_Done`.
+7. Gửi **báo cáo 4 phần**: số vòng đã chạy (kèm `CHECK_PASS` & số Set/Shot), lỗi phát hiện theo từng vòng, đã tự sửa những gì, và mời duyệt chuyển sang `Visual_Pass` (hoặc `Visual_Wait` nếu thiếu model) hoặc comment sửa thêm. Duyệt xong mới chuyển bước.
 
 ## Quy trình Bước 5 (Storyboard)
 1. Từ `Visual_Pass` (`index hold`), xuất still preview kèm `storyboard.html` vào `05_STORYBOARD/Storyboard_List/<id>/`.

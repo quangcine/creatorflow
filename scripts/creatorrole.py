@@ -1063,7 +1063,11 @@ def cmd_ctx(session_id: str, limit: int, log_file: Optional[str]) -> int:
 
 
 def extract_tts_section(text: str) -> str:
-    match = re.search(r"##+\s*Phần\s*2[^\n]*\n(.*)", text, flags=re.IGNORECASE | re.DOTALL)
+    match = re.search(
+        r"^##+\s*Phần\s*2[^\n]*\n(.*?)(?=^##+\s*(?:Nhật ký tự review|Phần\s*3)|\Z)",
+        text,
+        flags=re.IGNORECASE | re.MULTILINE | re.DOTALL,
+    )
     return match.group(1).strip() if match else text.strip()
 
 
@@ -1097,6 +1101,43 @@ def strip_rule_reminder_lines(text: str) -> str:
             continue
         kept.append(line)
     return "\n".join(kept)
+
+
+def count_markdown_review_rounds(text: str) -> int:
+    review_match = re.search(
+        r"^##+\s+Nhật ký tự review[^\n]*\n(.*?)(?=^##+\s|\Z)",
+        text,
+        flags=re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    )
+    if not review_match:
+        return 0
+    return len(set(re.findall(r"(?i)(?:vòng|round)\s*([1-9])", review_match.group(1))))
+
+
+def count_visual_review_rounds(data: object) -> int:
+    if not isinstance(data, dict):
+        return 0
+    entries = data.get("selfReviewLog")
+    if not isinstance(entries, list):
+        return 0
+    detail_keys = ("focus", "issuesFound", "fixesApplied", "summary", "note")
+    distinct_rounds = set()
+    for item in entries:
+        if isinstance(item, dict):
+            has_detail = any(isinstance(item.get(k), str) and item[k].strip() for k in detail_keys)
+            if not has_detail:
+                continue
+            raw_round = item.get("round")
+            if isinstance(raw_round, int) and not isinstance(raw_round, bool) and 1 <= raw_round <= 9:
+                distinct_rounds.add(str(raw_round))
+            elif isinstance(raw_round, str):
+                match = re.search(r"([1-9])", raw_round)
+                if match:
+                    distinct_rounds.add(match.group(1))
+        elif isinstance(item, str) and item.strip():
+            for digit in re.findall(r"(?i)(?:vòng|round)\s*([1-9])", item):
+                distinct_rounds.add(digit)
+    return len(distinct_rounds)
 
 
 def check_idea(
@@ -1157,17 +1198,10 @@ def check_idea(
                 failures.append(f"IDEA_UNVERIFIED_FACT row={idx}")
 
     # Verify at least 2 distinct self-review rounds in '### Nhật ký tự review'
-    review_match = re.search(
-        r"^###\s+Nhật ký tự review[^\n]*\n(.*?)(?=^##+\s|\Z)",
-        full_txt,
-        flags=re.MULTILINE | re.DOTALL | re.IGNORECASE,
-    )
-    review_rounds: List[str] = []
-    if review_match:
-        review_rounds = sorted(set(re.findall(r"(?i)(?:vòng|round)\s*([1-9])", review_match.group(1))))
-    print(f"IDEA_REVIEW_ROUNDS={len(review_rounds)}")
-    if len(review_rounds) < 2:
-        failures.append(f"IDEA_MIN_2_REVIEWS_REQUIRED found={len(review_rounds)}")
+    review_count = count_markdown_review_rounds(full_txt)
+    print(f"IDEA_REVIEW_ROUNDS={review_count}")
+    if review_count < 2:
+        failures.append(f"IDEA_MIN_2_REVIEWS_REQUIRED found={review_count}")
 
     filtered_low = strip_rule_reminder_lines(full_txt).lower()
     cta_pats = ch_cfg.get("forbiddenCtaPatterns")
@@ -1274,6 +1308,10 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage
             key_tail = closing.replace('"', "").replace("'", "").lower()[:28]
             if key_tail not in low_tts.replace('"', "").replace("'", ""):
                 warnings.append("CLOSING_LINE_NOT_EXACT")
+        script_rounds = count_markdown_review_rounds(full_txt)
+        print(f"SCRIPT_REVIEW_ROUNDS={script_rounds}")
+        if script_rounds < 2:
+            failures.append(f"SCRIPT_MIN_2_REVIEWS_REQUIRED found={script_rounds}")
     elif stage == "script" and not script_path.exists():
         failures.append(f"SCRIPT_FILE_NOT_FOUND {script_path}")
         checked_any = True
@@ -1316,6 +1354,10 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage
                         warnings.append(f"SHOT_DURATION_SOFT_WARN {s.get('shotId','?')}={dur:.2f}s")
         else:
             failures.append("VISUAL_MISSING_SHOTS")
+        visual_rounds = count_visual_review_rounds(data)
+        print(f"VISUAL_REVIEW_ROUNDS={visual_rounds}")
+        if visual_rounds < 2:
+            failures.append(f"VISUAL_MIN_2_REVIEWS_REQUIRED found={visual_rounds}")
     elif stage == "visual" and not visual_path.exists():
         failures.append(f"VISUAL_FILE_NOT_FOUND {visual_path}")
         checked_any = True
