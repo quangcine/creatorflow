@@ -89,18 +89,20 @@ Không đẩy bản nháp thô cho chủ dự án làm người bắt lỗi đ�
    ]
    ```
 3. Chạy lại `check --stage visual` tới khi `CHECK_PASS` (`VISUAL_REVIEW_ROUNDS >= 2`).
-4. Cập nhật ghi chú: `creatorrole.py index desc Visual_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"`.
+4. **Tự chốt nội bộ `Visual_Draft -> Visual_Pass` rồi sang thẳng Bước 5 (`storyboard.html`):** đạt `CHECK_PASS` (`VISUAL_REVIEW_ROUNDS >= 2`), cập nhật `index desc Visual_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Tự chốt sang Storyboard"`, gọi `index move <episode_id> Visual_Draft Visual_Pass` và dựng `storyboard.html` (`Storyboard_Draft`). Chỉ dừng báo `Visual_Wait` khi thiếu model bắt buộc không dựng procedural được.
 
 ## E. Ranh giới tự sửa vs hỏi chủ dự án
 
-- **Tự sửa ngay:** lỗi chính tả/khuôn/JSON, ký tự cấm, nguồn Fact-Check thật, số từ TTS, độ dài Hook, câu kết, mật độ tên riêng TTS, trật tự thuật ngữ, khoanh ranh giới tránh trùng tập kề cận, thu gọn Mục 5-6, số Set/Shot, thời lượng, lặp góc máy, sót `callout`/`brandPlacement`/`sfxTags`, dính `13_REFERENCE/`, lệch `setId`.
-- **Dừng lại hỏi chủ dự án:** đổi định vị kênh, đổi đề tài cốt lõi khỏi Backbone, đổi góc tiếp cận đã chốt ở `Idea_Pass`, dữ kiện lịch sử còn tranh cãi lớn, đề xuất hủy tập sang `Idea_Cancel`, thiếu model bắt buộc cần chuyển `Visual_Wait`, chờ bổ sung footage thật, đổi phong cách hình ảnh.
+- **Tự sửa ngay (riêng `Visual_Draft` tự chốt sang `Visual_Pass`):** lỗi chính tả/khuôn/JSON, ký tự cấm, nguồn Fact-Check thật, số từ TTS, độ dài Hook, câu kết, mật độ tên riêng TTS, trật tự thuật ngữ, khoanh ranh giới tránh trùng tập kề cận, thu gọn Mục 5-6, số Set/Shot, thời lượng, lặp góc máy, sót `callout`/`brandPlacement`/`sfxTags`, dính `13_REFERENCE/`, lệch `setId`.
+- **Dừng lại hỏi chủ dự án:** đổi định vị kênh, đổi đề tài cốt lõi khỏi Backbone, đổi góc tiếp cận đã chốt ở `Idea_Pass`, dữ kiện lịch sử còn tranh cãi lớn, đề xuất hủy tập sang `Idea_Cancel`, thiếu `alignment.json` (trả về `Writer`), thiếu model bắt buộc không dựng procedural được cần chuyển `Visual_Wait`, chờ bổ sung footage thật, đổi phong cách hình ảnh.
 
 ## F. Báo cáo 4 phần & Xin duyệt vòng chốt
 
+*(Riêng `Artist` chỉ gửi báo cáo này ở **Bước 5 kèm đường dẫn `storyboard.html`**, không dừng hỏi duyệt JSON ở Bước 4.)*
+
 1. **Số vòng đã tự review** (kèm `CHECK_PASS` và số liệu đo được).
 2. **Lỗi đã phát hiện theo từng vòng** (`Vòng 1`, `Vòng 2`, `Vòng 3`).
-3. **Đã tự sửa những gì** (kèm tóm tắt nguồn Fact-Check ở Bước 1, số từ TTS ở Bước 2, hoặc số Set/Shot & tài nguyên thiếu ở Bước 4).
-4. **Xin duyệt vòng chốt:** mời chủ dự án **Duyệt chuyển sang `<Bảng_Pass>`** (hoặc `Visual_Wait` nếu thiếu model) hoặc **Comment sửa thêm**.
+3. **Đã tự sửa những gì** (kèm tóm tắt nguồn Fact-Check ở Bước 1, số từ TTS ở Bước 2, hoặc số Set/Shot, model procedural/thiếu & đường dẫn `storyboard.html` ở Bước 5).
+4. **Xin duyệt vòng chốt:** mời chủ dự án **Duyệt chuyển sang `<Bảng_Pass>`** (`Idea_Pass`, `Script_Pass`, **`Storyboard_Pass`** bàn giao `Producer`, hoặc `Visual_Wait` nếu thiếu model) hoặc **Comment sửa thêm**.
 
 Chỉ sau khi chủ dự án duyệt mới gọi `index move <episode_id> <Bảng_Draft> <Bảng_Pass>`.

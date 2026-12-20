@@ -1463,13 +1463,22 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage
     if run_visual and visual_path.exists():
         checked_any = True
         raw_json = visual_path.read_text(encoding="utf-8")
-        if "13_REFERENCE" in raw_json:
-            failures.append("VISUAL_FORBIDDEN_REF contains 13_REFERENCE path")
+        parse_ok = False
         try:
             data = json.loads(raw_json)
+            parse_ok = True
         except ValueError as exc:
             failures.append(f"VISUAL_INVALID_JSON {exc}")
             data = {}
+        if parse_ok and isinstance(data, dict):
+            ref_scan_blob = json.dumps(
+                {k: v for k, v in data.items() if k != "selfReviewLog"},
+                ensure_ascii=False,
+            )
+        else:
+            ref_scan_blob = raw_json
+        if "13_REFERENCE" in ref_scan_blob:
+            failures.append("VISUAL_FORBIDDEN_REF contains 13_REFERENCE path")
         smin, smax = (5, 8)
         shmin, shmax = (30, 50)
         if isinstance(vspec, dict):

@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.1.5 (2026-12-21)
+
+- Cập nhật ranh giới duyệt cho `Artist`: Bước 4 (`Visual_Draft`) là JSON nội bộ, `Artist` tự review 2-3 vòng đạt `CHECK_PASS` và **tự chốt `Visual_Draft -> Visual_Pass`** sang Bước 5; **`storyboard.html` (`Storyboard_Draft`)** là sản phẩm duy nhất `Artist` trình chủ dự án duyệt bằng mắt thật trước khi giao `Producer`.
+- Sửa lỗi báo nhầm `VISUAL_FORBIDDEN_REF` trong `scripts/creatorrole.py`: bỏ qua trường `selfReviewLog` khi quét chuỗi `13_REFERENCE` trong JSON chia cảnh.
+
 ## 0.1.4 (2026-12-21)
 
 - Bổ sung cửa kiểm tự động **`creatorrole.py check --stage audio`** chặn cứng đẩy thiếu sang `Audio_Pass`: kiểm `audio.mp3`/`.wav` không rỗng, `tts_meta.json` không còn `pending_*`, `alignment.json` JSON hợp lệ không rỗng và `textSha256` khớp Phần 2 kịch bản.

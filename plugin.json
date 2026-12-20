@@ -1,7 +1,7 @@
 {
   "name": "creatorflow",
   "displayName": "CreatorFlow",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Quy trình 5 vai sản xuất nội dung (Creative, Writer, Artist, Producer, Publisher), sổ vai Active-Role.md, mục lục 10 bước, cửa kiểm QC và sổ nợ cho Claude Code & Antigravity.",
   "author": {
     "name": "quangcine"
