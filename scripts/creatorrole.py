@@ -1074,8 +1074,129 @@ def first_sentence(text: str) -> str:
     return parts[0].strip() if parts else cleaned
 
 
-def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str]) -> int:
+def extract_section(text: str, section_num: int) -> str:
+    pattern = rf"^##\s+{section_num}\.[^\n]*\n(.*?)(?=^##\s+\d+\.|\Z)"
+    match = re.search(pattern, text, flags=re.MULTILINE | re.DOTALL)
+    return match.group(1).strip() if match else ""
+
+
+def extract_idea_hook(full_txt: str, sec1: str) -> str:
+    bq = re.search(r"^>\s*(.+)$", sec1, flags=re.MULTILINE)
+    if bq:
+        return bq.group(1).strip().strip('"').strip("'")
+    title = re.search(r"^#\s+(.+)$", full_txt, flags=re.MULTILINE)
+    return title.group(1).strip().strip('"').strip("'") if title else ""
+
+
+def strip_rule_reminder_lines(text: str) -> str:
+    kept: List[str] = []
+    skip_tokens = ("không lấy ví dụ", "không làm mảng", "ràng buộc phạm vi", "tuyệt đối không")
+    for line in text.splitlines():
+        low = line.lower()
+        if line.strip().startswith("- [ ]") or any(tok in low for tok in skip_tokens):
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def check_idea(
+    root: pathlib.Path,
+    target: str,
+    channel: Optional[str],
+    ch_cfg: Dict[str, object],
+    failures: List[str],
+    warnings: List[str],
+) -> None:
+    idea_path = root / "01_IDEA/Idea_List" / f"{target}.md"
+    full_txt = idea_path.read_text(encoding="utf-8")
+    if "\u2014" in full_txt:
+        failures.append("IDEA_FORBIDDEN_CHAR em dash U+2014")
+    if "\u26d4" in full_txt:
+        failures.append("IDEA_FORBIDDEN_CHAR no-entry sign U+26D4")
+    if "Chỉ nằm ở Backbone" in full_txt:
+        failures.append("IDEA_STILL_SEED not expanded into 6-section Idea Draft")
+
+    missing_sections = [n for n in range(1, 7) if not re.search(rf"^##\s+{n}\.", full_txt, flags=re.MULTILINE)]
+    if missing_sections:
+        failures.append(f"IDEA_MISSING_SECTIONS {missing_sections}")
+
+    sec1 = extract_section(full_txt, 1)
+    sec2 = extract_section(full_txt, 2)
+    vspec = ch_cfg.get("videoSpec") if isinstance(ch_cfg.get("videoSpec"), dict) else {}
+    hook_max = int(vspec.get("hookMaxWords", 19)) if isinstance(vspec, dict) else 19
+    hook = extract_idea_hook(full_txt, sec1)
+    hook_words = len(re.findall(r"\S+", hook))
+    print(f"IDEA_HOOK_WORDS={hook_words} MAX={hook_max}")
+    if hook_words == 0:
+        failures.append("IDEA_HOOK_MISSING")
+    elif hook_words > hook_max:
+        failures.append(f"IDEA_HOOK_TOO_LONG {hook_words} > {hook_max}")
+
+    sec2_lines = sec2.splitlines()
+    table_header_idx = -1
+    for i in range(len(sec2_lines) - 1):
+        if sec2_lines[i].strip().startswith("|") and is_separator_row(sec2_lines[i + 1]):
+            hdr_low = sec2_lines[i].lower()
+            if "nguồn" in hdr_low and "trạng thái" in hdr_low:
+                table_header_idx = i
+                break
+    if table_header_idx < 0:
+        failures.append("IDEA_MISSING_FACT_CHECK_TABLE")
+    else:
+        fact_rows: List[str] = []
+        j = table_header_idx + 2
+        while j < len(sec2_lines) and sec2_lines[j].strip().startswith("|"):
+            fact_rows.append(sec2_lines[j])
+            j += 1
+        print(f"FACT_CHECK_ROWS={len(fact_rows)}")
+        if not fact_rows:
+            failures.append("IDEA_EMPTY_FACT_CHECK_TABLE")
+        for idx, row_line in enumerate(fact_rows, start=1):
+            row_low = row_line.lower()
+            if "chưa kiểm" in row_low or re.search(r"\btbd\b", row_low):
+                failures.append(f"IDEA_UNVERIFIED_FACT row={idx}")
+
+    filtered_low = strip_rule_reminder_lines(full_txt).lower()
+    cta_pats = ch_cfg.get("forbiddenCtaPatterns")
+    if isinstance(cta_pats, list):
+        for pat in cta_pats:
+            if isinstance(pat, str) and re.search(pat, filtered_low):
+                failures.append(f"IDEA_FORBIDDEN_CTA matched /{pat}/")
+    topics = ch_cfg.get("forbiddenTopics")
+    if isinstance(topics, list):
+        for kw in topics:
+            if isinstance(kw, str) and kw.lower() in filtered_low:
+                failures.append(f"IDEA_FORBIDDEN_TOPIC '{kw}'")
+
+    # Cross-check Backbone membership & duplicate questions
+    bb_files = sorted((root / "01_IDEA").glob("Backbone_*.md"))
+    if bb_files:
+        found_in_bb = False
+        target_title = ""
+        all_titles: Dict[str, List[str]] = {}
+        for bb in bb_files:
+            for line in bb.read_text(encoding="utf-8").splitlines():
+                if not re.match(r"^\|\s*\d+\s*\|", line):
+                    continue
+                parts = split_md_row(line)
+                if len(parts) >= 6:
+                    ep_idx = 4 if len(parts) >= 7 else 3
+                    q_idx = len(parts) - 1
+                    ep_id = normalize_key(parts[ep_idx])
+                    q_norm = re.sub(r"\s+", " ", parts[q_idx].strip().lower())
+                    all_titles.setdefault(q_norm, []).append(ep_id)
+                    if ep_id == target:
+                        found_in_bb = True
+                        target_title = q_norm
+        if not found_in_bb:
+            warnings.append("IDEA_NOT_IN_BACKBONE")
+        elif target_title and len(set(all_titles.get(target_title, []))) > 1:
+            failures.append(f"IDEA_DUPLICATE_IN_BACKBONE {all_titles[target_title]}")
+
+
+def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage: str = "auto") -> int:
     target = normalize_key(episode_id)
+    idea_path = root / "01_IDEA/Idea_List" / f"{target}.md"
     script_path = root / "02_SCRIPT/Script_List" / f"{target}.md"
     visual_path = root / "04_VISUAL/Visual_List" / f"{target}.json"
     failures: List[str] = []
@@ -1090,7 +1211,18 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str]) -> in
 
     vspec = ch_cfg.get("videoSpec") if isinstance(ch_cfg.get("videoSpec"), dict) else {}
 
-    if script_path.exists():
+    run_idea = stage in ("idea", "all") or (stage == "auto" and not script_path.exists() and not visual_path.exists() and idea_path.exists())
+    run_script = stage in ("script", "all") or (stage == "auto" and script_path.exists())
+    run_visual = stage in ("visual", "all") or (stage == "auto" and visual_path.exists())
+
+    if run_idea and idea_path.exists():
+        checked_any = True
+        check_idea(root, target, channel, ch_cfg, failures, warnings)
+    elif stage == "idea" and not idea_path.exists():
+        failures.append(f"IDEA_FILE_NOT_FOUND {idea_path}")
+        checked_any = True
+
+    if run_script and script_path.exists():
         checked_any = True
         full_txt = script_path.read_text(encoding="utf-8")
         if "\u2014" in full_txt:
@@ -1129,8 +1261,11 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str]) -> in
             key_tail = closing.replace('"', "").replace("'", "").lower()[:28]
             if key_tail not in low_tts.replace('"', "").replace("'", ""):
                 warnings.append("CLOSING_LINE_NOT_EXACT")
+    elif stage == "script" and not script_path.exists():
+        failures.append(f"SCRIPT_FILE_NOT_FOUND {script_path}")
+        checked_any = True
 
-    if visual_path.exists():
+    if run_visual and visual_path.exists():
         checked_any = True
         raw_json = visual_path.read_text(encoding="utf-8")
         if "13_REFERENCE" in raw_json:
@@ -1168,6 +1303,9 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str]) -> in
                         warnings.append(f"SHOT_DURATION_SOFT_WARN {s.get('shotId','?')}={dur:.2f}s")
         else:
             failures.append("VISUAL_MISSING_SHOTS")
+    elif stage == "visual" and not visual_path.exists():
+        failures.append(f"VISUAL_FILE_NOT_FOUND {visual_path}")
+        checked_any = True
 
     if not checked_any:
         print(f"CHECK_NO_FILES {target}")
@@ -1338,9 +1476,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_ctx.add_argument("--limit", type=int, default=500000)
     p_ctx.add_argument("--log-file", default=None)
 
-    p_check = sub.add_parser("check", help="Run automated QC checks on script and visual JSON")
+    p_check = sub.add_parser("check", help="Run automated QC checks on idea, script, and visual JSON")
     p_check.add_argument("episode_id")
     p_check.add_argument("--channel", default=None)
+    p_check.add_argument("--stage", choices=["auto", "idea", "script", "visual", "all"], default="auto")
 
     p_index = sub.add_parser("index", help="Manage Draft/Pass/Done/Queue index tables")
     idx_sub = p_index.add_subparsers(dest="idx_cmd", required=True)
@@ -1427,7 +1566,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.cmd == "held":
             return cmd_held(root, args.code)
         if args.cmd == "check":
-            return cmd_check(root, args.episode_id, args.channel)
+            return cmd_check(root, args.episode_id, args.channel, args.stage)
         if args.cmd == "index":
             if args.idx_cmd == "list":
                 return cmd_index_list(root, args.name, args.free)

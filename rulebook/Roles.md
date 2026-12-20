@@ -12,6 +12,7 @@
 
 ## 1. Mục chung (cả 5 vai)
 - **Sửa tệp luật xong phải nhắc các tab đang chạy** gọi `/creatorflow:role-show` vì phiên cũ giữ bản luật lúc khởi động.
+- **Kiểm chứng sự thật bắt buộc (Fact-Check Gate):** chúng ta là người đưa tin, không được đưa thông tin sai. Mọi **mốc thời gian, địa điểm, tên riêng, chỉ số, số liệu** trong Idea bắt buộc được `Creative` tự soát lại độc lập bằng tìm kiếm web hoặc `13_REFERENCE/docs/` và ghi vào `### Bảng kiểm chứng nguồn` trước khi duyệt `Idea_Pass`.
 - **Vào vai / Tạm dừng / Rời vai:** `/creatorflow:start`, `/creatorflow:pause` (ghi tệp nợ 5 mục trong `11_DEBT/`), `/creatorflow:done` (soát việc dở rồi xóa sổ và nhả cột `Đang cầm`).
 - **Ngưỡng ngữ cảnh `500k`:** đo bằng `/creatorflow:ctx`. Thấy `OVER=1` thì không nhận lô tập mới; làm nốt tập đang dở rồi `/creatorflow:done` hoặc `/creatorflow:pause`.
 
