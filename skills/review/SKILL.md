@@ -1,9 +1,10 @@
 ---
 name: review
 description: >-
-  Tự review và tự sửa 2-3 vòng liên tiếp bắt buộc (QC tự động, Fact-Check Gate, rà thực chiến TTS/Hook/
-  chống trùng tập kề cận/nhịp cắt/bản quyền media) cho Ý tưởng (Bước 1), Kịch bản thoại (Bước 2) và JSON
-  chia cảnh (Bước 4) bằng creatorrole.py check trước khi trình chủ dự án duyệt vòng chốt từ Draft sang Pass.
+  Tự review và tự sửa 2-3 vòng liên tiếp bắt buộc (QC tự động, Fact-Check Gate, cổng Audio forced-align,
+  rà thực chiến TTS/Hook/chống trùng tập kề cận/nhịp cắt/bản quyền media) cho Ý tưởng (Bước 1),
+  Kịch bản thoại (Bước 2), Audio (Bước 3) và JSON chia cảnh (Bước 4) bằng creatorrole.py check trước khi
+  trình chủ dự án duyệt vòng chốt từ Draft sang Pass.
 ---
 
 # review: Vòng lặp tự review & tự sửa 2-3 vòng bắt buộc (CreatorFlow)
@@ -54,7 +55,16 @@ Không đẩy bản nháp thô cho chủ dự án làm người bắt lỗi đ�
 3. Chạy lại `check --stage script` tới khi `CHECK_PASS` (`SCRIPT_REVIEW_ROUNDS >= 2`).
 4. Cập nhật ghi chú: `creatorrole.py index desc Script_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"`.
 
-## C. Vòng lặp 3 vòng cho Chia cảnh (Bước 4 - `Visual_Draft`)
+## C. Kiểm cổng Audio (Bước 3 - `Audio_Draft`)
+
+1. Chạy cửa kiểm tự động (bắt buộc trước khi đẩy `Audio_Draft -> Audio_Pass`):
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/creatorrole.py" check <episode_id> --channel <channel> --stage audio
+   ```
+2. Phải đạt **`CHECK_PASS`**: có `audio.mp3`/`.wav` không rỗng, `alignment.json` JSON hợp lệ có mảng timing từng từ (`AUDIO_ALIGN_ENTRIES > 0`), `tts_meta.json` không còn `alignmentStatus: "pending_*"`, và `AUDIO_HASH_MATCH=OK` (hash Phần 2 khớp `02_SCRIPT/Script_List/<id>.md`).
+3. **Cấm chuyển `Audio_Draft -> Audio_Pass`** khi chưa đạt `CHECK_PASS`.
+
+## D. Vòng lặp 3 vòng cho Chia cảnh (Bước 4 - `Visual_Draft`)
 
 ### Vòng 1: Kiểm máy (`check`) + Bản quyền media + Timing & Catalog + Tự sửa
 1. Chạy:
@@ -81,12 +91,12 @@ Không đẩy bản nháp thô cho chủ dự án làm người bắt lỗi đ�
 3. Chạy lại `check --stage visual` tới khi `CHECK_PASS` (`VISUAL_REVIEW_ROUNDS >= 2`).
 4. Cập nhật ghi chú: `creatorrole.py index desc Visual_Draft <episode_id> --value "Đã tự review <n> vòng - CHECK_PASS - Chờ chốt"`.
 
-## D. Ranh giới tự sửa vs hỏi chủ dự án
+## E. Ranh giới tự sửa vs hỏi chủ dự án
 
 - **Tự sửa ngay:** lỗi chính tả/khuôn/JSON, ký tự cấm, nguồn Fact-Check thật, số từ TTS, độ dài Hook, câu kết, mật độ tên riêng TTS, trật tự thuật ngữ, khoanh ranh giới tránh trùng tập kề cận, thu gọn Mục 5-6, số Set/Shot, thời lượng, lặp góc máy, sót `callout`/`brandPlacement`/`sfxTags`, dính `13_REFERENCE/`, lệch `setId`.
 - **Dừng lại hỏi chủ dự án:** đổi định vị kênh, đổi đề tài cốt lõi khỏi Backbone, đổi góc tiếp cận đã chốt ở `Idea_Pass`, dữ kiện lịch sử còn tranh cãi lớn, đề xuất hủy tập sang `Idea_Cancel`, thiếu model bắt buộc cần chuyển `Visual_Wait`, chờ bổ sung footage thật, đổi phong cách hình ảnh.
 
-## E. Báo cáo 4 phần & Xin duyệt vòng chốt
+## F. Báo cáo 4 phần & Xin duyệt vòng chốt
 
 1. **Số vòng đã tự review** (kèm `CHECK_PASS` và số liệu đo được).
 2. **Lỗi đã phát hiện theo từng vòng** (`Vòng 1`, `Vòng 2`, `Vòng 3`).

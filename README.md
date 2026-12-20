@@ -32,7 +32,7 @@ Có sẵn **sổ vai có khóa tệp**, **mục lục 10 bước đứng yên**,
   - `/creatorflow:start`: quét bảng việc chờ, nợ đang mở, gợi ý và vào vai.
   - `/creatorflow:done`: soát việc dở, xóa dòng sổ vai, nhả toàn bộ ô `Đang cầm`.
   - `/creatorflow:pause`: ghi tệp nợ 5 mục vào `11_DEBT/`, rà lại chống sót rồi rời vai.
-  - `/creatorflow:review`: chạy vòng lặp **tự review & tự sửa 2-3 vòng bắt buộc** cho cả 3 cửa nháp (`Idea_Draft`, `Script_Draft`, `Visual_Draft`) bằng `creatorrole.py check --stage idea|script|visual`, chặn cứng nếu dưới 2 vòng (`### Nhật ký tự review` hoặc `selfReviewLog`), trước khi gửi báo cáo 4 phần xin duyệt `Draft -> Pass`.
+  - `/creatorflow:review`: chạy vòng lặp **tự review & tự sửa 2-3 vòng bắt buộc** cho cả 3 cửa nháp (`Idea_Draft`, `Script_Draft`, `Visual_Draft`) và **cổng Audio bắt buộc** (`check --stage audio` kiểm đủ `audio.mp3` + `alignment.json` + hash khớp Phần 2) trước khi duyệt `Draft -> Pass`.
   - `/creatorflow:ctx`: đo token ngữ cảnh phiên hiện tại so với hạn mức `500k`.
   - `/creatorflow:role-show`: nạp lại luật vai sau khi compact ngữ cảnh.
   - `/creatorflow:newprojectcontent`: khởi tạo kho Content 14 thư mục chuẩn (`00_BLUEPRINT/` đến `13_REFERENCE/`).

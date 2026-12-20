@@ -9,6 +9,9 @@
 
 ## Quy trình Bước 4 (Chia hình)
 1. Kiểm `creatorrole.py index list Audio_Pass --free` và `index list Visual_Wait`. Khóa tập bằng `index hold Audio_Pass <id> <CODE>`.
+   - **Kiểm đầu vào bắt buộc (2 tình huống tách biệt):**
+     - **Thiếu `alignment.json` (hoặc `tts_meta.json` còn `pending_*`):** **bắt buộc dừng và trả lại cho `Writer` (`WR`)** hoàn tất forced-align ở Bước 3 trước (không tự ước lượng timing trừ khi chủ dự án cho phép rõ).
+     - **Kho `10_ASSETS/` hoặc `12_FOOTAGE/` đang trống / thiếu tài nguyên giai đoạn đầu:** **không cần dừng hỏi lại từng tập**; cứ chia cảnh 2 tầng đầy đủ bám theo `alignment.json` thật, đánh dấu `missingModel: true` và liệt kê rõ trong `missingAssets[]`, rồi gửi báo cáo 4 phần đề xuất chuyển `Visual_Wait.md`.
 2. Kiểm **`12_FOOTAGE/by_idea/<id>/`** và `12_FOOTAGE/catalog.json` trước để ưu tiên ghép media sạch bản quyền (`renderMode: "footage"`).
 3. **Luật bản quyền:** tuyệt đối không kéo bất kỳ media nào từ `13_REFERENCE/` vào tệp chia hình JSON.
 4. Viết `04_VISUAL/Visual_List/<id>.json` (số Set/Shot và thời lượng theo `00_BLUEPRINT/channels/<channel>.json`).

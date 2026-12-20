@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.1.4 (2026-12-21)
+
+- Bổ sung cửa kiểm tự động **`creatorrole.py check --stage audio`** chặn cứng đẩy thiếu sang `Audio_Pass`: kiểm `audio.mp3`/`.wav` không rỗng, `tts_meta.json` không còn `pending_*`, `alignment.json` JSON hợp lệ không rỗng và `textSha256` khớp Phần 2 kịch bản.
+- Chuẩn hóa **4 tệp đầu ra Bước 3** trong `rulebook/roles/writer.md`, `rulebook/Roles.md` và skill `review`.
+- Làm rõ **2 tình huống đầu vào cho `Artist`** trong `rulebook/roles/artist.md`: thiếu `alignment.json` phải dừng trả `Writer`; kho `10_ASSETS/`/`12_FOOTAGE/` trống giai đoạn đầu vẫn chia đủ 2 tầng + ghi `missingAssets[]` -> `Visual_Wait`.
+
 ## 0.1.3 (2026-12-21)
 
 - Mở rộng **vòng lặp tự review & tự sửa 2-3 vòng bắt buộc** từ `Idea_Draft` sang cả **`Script_Draft` (Bước 2)** và **`Visual_Draft` (Bước 4)** trong `rulebook/Roles.md`, `rulebook/roles/writer.md`, `rulebook/roles/artist.md` và skill `review`.

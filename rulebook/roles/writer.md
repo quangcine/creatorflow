@@ -19,7 +19,16 @@
 5. Thêm `Script_Draft` (`index add`, `Ghi chú=Đã tự review <n> vòng - CHECK_PASS - Chờ chốt`; cập nhật dòng cũ dùng `index desc`), chuyển `Idea_Pass -> Idea_Done` (`index move`).
 6. Gửi **báo cáo 4 phần**: số vòng đã chạy (kèm `CHECK_PASS` & số từ TTS), lỗi phát hiện theo từng vòng, đã tự sửa những gì, và mời duyệt chuyển sang `Script_Pass` hoặc comment sửa thêm. Chủ dự án duyệt thì chuyển `Script_Draft -> Script_Pass`.
 
-## Quy trình Bước 3 (Audio)
-1. Từ `Script_Pass` (`index hold`), tạo audio TTS + dữ liệu timing từng từ lưu vào `03_AUDIO/Audio_List/<id>/`.
-2. Thêm `Audio_Draft`, chuyển `Script_Pass -> Script_Done`.
-3. Nếu phát âm sai hoặc nhịp cứng thì sửa lại kịch bản và tạo lại audio; duyệt xong chuyển `Audio_Draft -> Audio_Pass`.
+## Quy trình Bước 3 (Audio & forced-align)
+1. Từ `Script_Pass` (`index hold`), lưu đủ **4 tệp chuẩn** vào `03_AUDIO/Audio_List/<id>/`:
+   - `audio.mp3` *(hoặc `.wav` audio thật từ TTS)*
+   - `tts_input.txt` *(nguyên văn Phần 2 đã đưa vào TTS)*
+   - `tts_meta.json` *(gồm `textSha256`, `audioDurationSec`, `alignmentStatus` cập nhật thành `"done"` / `"aligned"` sau khi forced-align)*
+   - `alignment.json` *(timing từng từ từ forced-align, không để `pending_*`)*
+2. **Bắt buộc chạy kiểm máy trước khi đẩy `Audio_Pass`:**
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/creatorrole.py" check <id> --channel <channel> --stage audio
+   ```
+   **Cấm chuyển `Audio_Draft -> Audio_Pass` khi chưa đạt `CHECK_PASS`** (thiếu `alignment.json`, `alignmentStatus` còn `pending_*`, `alignment.json` rỗng hoặc `textSha256` lệch Phần 2 kịch bản).
+3. Thêm `Audio_Draft`, chuyển `Script_Pass -> Script_Done`.
+4. Nếu phát âm sai hoặc nhịp cứng thì sửa lại kịch bản, tạo lại audio + `alignment.json`, chạy lại `check --stage audio` tới khi `CHECK_PASS`; duyệt xong chuyển `Audio_Draft -> Audio_Pass`.

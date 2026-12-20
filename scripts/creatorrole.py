@@ -7,6 +7,7 @@ import argparse
 import contextlib
 import datetime as dt
 import glob
+import hashlib
 import json
 import os
 import pathlib
@@ -1140,6 +1141,134 @@ def count_visual_review_rounds(data: object) -> int:
     return len(distinct_rounds)
 
 
+def _is_timed_entry(item: object) -> bool:
+    if not isinstance(item, dict):
+        return False
+    return any(
+        item.get(k) is not None
+        for k in ("start", "end", "startSec", "endSec", "startMs", "endMs", "t0", "t1", "offsets", "timestamps")
+    )
+
+
+def count_alignment_entries(data: object) -> int:
+    if isinstance(data, list):
+        return sum(1 for item in data if _is_timed_entry(item))
+    if not isinstance(data, dict):
+        return 0
+    if isinstance(data.get("words"), list):
+        return sum(1 for item in data["words"] if _is_timed_entry(item))
+    for key in ("segments", "transcription"):
+        items = data.get(key)
+        if not isinstance(items, list):
+            continue
+        word_count = 0
+        seg_count = 0
+        for seg in items:
+            if not isinstance(seg, dict):
+                continue
+            nested = seg.get("words") if isinstance(seg.get("words"), list) else seg.get("tokens")
+            if isinstance(nested, list) and nested:
+                word_count += sum(1 for w in nested if _is_timed_entry(w))
+            elif _is_timed_entry(seg):
+                seg_count += 1
+        return word_count if word_count > 0 else seg_count
+    return 0
+
+
+def check_audio(
+    root: pathlib.Path,
+    target: str,
+    ch_cfg: Dict[str, object],
+    failures: List[str],
+    warnings: List[str],
+) -> None:
+    audio_dir = root / "03_AUDIO/Audio_List" / target
+    if not audio_dir.is_dir():
+        failures.append(f"AUDIO_DIR_NOT_FOUND {audio_dir}")
+        return
+
+    meta_path = audio_dir / "tts_meta.json"
+    meta: Dict[str, object] = {}
+    if not meta_path.is_file():
+        failures.append("AUDIO_META_MISSING")
+    else:
+        try:
+            loaded = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta = loaded if isinstance(loaded, dict) else {}
+        except ValueError as exc:
+            failures.append(f"AUDIO_META_INVALID_JSON {exc}")
+
+    audio_path: Optional[pathlib.Path] = None
+    for key in ("audioFile", "expectedAudioFile"):
+        raw = meta.get(key)
+        if isinstance(raw, str) and raw.strip():
+            cand = audio_dir / raw.strip()
+            if cand.is_file():
+                audio_path = cand
+                break
+    if audio_path is None:
+        for fn in ("audio.mp3", "audio.wav", "audio.m4a"):
+            cand = audio_dir / fn
+            if cand.is_file():
+                audio_path = cand
+                break
+    if audio_path is None:
+        for pat in ("*.mp3", "*.wav", "*.m4a"):
+            matches = sorted(audio_dir.glob(pat))
+            if matches:
+                audio_path = matches[0]
+                break
+    if audio_path is None or audio_path.stat().st_size == 0:
+        failures.append("AUDIO_FILE_MISSING")
+    else:
+        print(f"AUDIO_FILE={audio_path.name} SIZE={audio_path.stat().st_size}")
+
+    align_name = str(meta.get("expectedAlignmentFile") or "alignment.json").strip() or "alignment.json"
+    align_path = audio_dir / align_name
+    if not align_path.is_file():
+        failures.append("AUDIO_ALIGNMENT_MISSING")
+    else:
+        try:
+            align_data = json.loads(align_path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            failures.append(f"AUDIO_ALIGNMENT_INVALID_JSON {exc}")
+        else:
+            entries = count_alignment_entries(align_data)
+            print(f"AUDIO_ALIGN_ENTRIES={entries}")
+            if entries == 0:
+                failures.append("AUDIO_ALIGNMENT_EMPTY")
+
+    if meta:
+        align_status = str(meta.get("alignmentStatus", "")).strip()
+        if not align_status or align_status.lower().startswith("pending"):
+            failures.append(f"AUDIO_ALIGNMENT_PENDING status={align_status or 'empty'}")
+
+        dur = meta.get("audioDurationSec")
+        if isinstance(dur, (int, float)) and not isinstance(dur, bool) and dur > 0:
+            vspec = ch_cfg.get("videoSpec") if isinstance(ch_cfg.get("videoSpec"), dict) else {}
+            dmin, dmax = (120, 180)
+            if (
+                isinstance(vspec, dict)
+                and isinstance(vspec.get("durationSecRange"), list)
+                and len(vspec["durationSecRange"]) == 2
+            ):
+                dmin, dmax = int(vspec["durationSecRange"][0]), int(vspec["durationSecRange"][1])
+            print(f"AUDIO_DURATION_SEC={float(dur):.2f} RANGE=[{dmin},{dmax}]")
+            if float(dur) < dmin or float(dur) > dmax:
+                warnings.append(f"AUDIO_DURATION_OUTSIDE_RANGE {float(dur):.2f} outside [{dmin},{dmax}]")
+
+        meta_hash = str(meta.get("textSha256", "")).strip().lower()
+        script_path = root / "02_SCRIPT/Script_List" / f"{target}.md"
+        if meta_hash and script_path.is_file():
+            p2 = extract_tts_section(script_path.read_text(encoding="utf-8")).replace("\r\n", "\n")
+            h_no_nl = hashlib.sha256(p2.encode("utf-8")).hexdigest()
+            h_with_nl = hashlib.sha256((p2 + "\n").encode("utf-8")).hexdigest()
+            if meta_hash in (h_no_nl, h_with_nl):
+                print("AUDIO_HASH_MATCH=OK")
+            else:
+                failures.append("AUDIO_TEXT_HASH_MISMATCH script_changed_since_tts")
+
+
 def check_idea(
     root: pathlib.Path,
     target: str,
@@ -1245,7 +1374,11 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage
     target = normalize_key(episode_id)
     idea_path = root / "01_IDEA/Idea_List" / f"{target}.md"
     script_path = root / "02_SCRIPT/Script_List" / f"{target}.md"
+    audio_dir = root / "03_AUDIO/Audio_List" / target
     visual_path = root / "04_VISUAL/Visual_List" / f"{target}.json"
+    audio_has_artifacts = audio_dir.is_dir() and any(
+        (audio_dir / fn).exists() for fn in ("audio.mp3", "audio.wav", "tts_meta.json", "alignment.json")
+    )
     failures: List[str] = []
     warnings: List[str] = []
     checked_any = False
@@ -1258,8 +1391,15 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage
 
     vspec = ch_cfg.get("videoSpec") if isinstance(ch_cfg.get("videoSpec"), dict) else {}
 
-    run_idea = stage in ("idea", "all") or (stage == "auto" and not script_path.exists() and not visual_path.exists() and idea_path.exists())
+    run_idea = stage in ("idea", "all") or (
+        stage == "auto"
+        and not script_path.exists()
+        and not audio_has_artifacts
+        and not visual_path.exists()
+        and idea_path.exists()
+    )
     run_script = stage in ("script", "all") or (stage == "auto" and script_path.exists())
+    run_audio = stage in ("audio", "all") or (stage == "auto" and audio_has_artifacts)
     run_visual = stage in ("visual", "all") or (stage == "auto" and visual_path.exists())
 
     if run_idea and idea_path.exists():
@@ -1315,6 +1455,10 @@ def cmd_check(root: pathlib.Path, episode_id: str, channel: Optional[str], stage
     elif stage == "script" and not script_path.exists():
         failures.append(f"SCRIPT_FILE_NOT_FOUND {script_path}")
         checked_any = True
+
+    if run_audio and (audio_dir.is_dir() or stage == "audio"):
+        checked_any = True
+        check_audio(root, target, ch_cfg, failures, warnings)
 
     if run_visual and visual_path.exists():
         checked_any = True
@@ -1531,10 +1675,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_ctx.add_argument("--limit", type=int, default=500000)
     p_ctx.add_argument("--log-file", default=None)
 
-    p_check = sub.add_parser("check", help="Run automated QC checks on idea, script, and visual JSON")
+    p_check = sub.add_parser("check", help="Run automated QC checks on idea, script, audio, and visual JSON")
     p_check.add_argument("episode_id")
     p_check.add_argument("--channel", default=None)
-    p_check.add_argument("--stage", choices=["auto", "idea", "script", "visual", "all"], default="auto")
+    p_check.add_argument("--stage", choices=["auto", "idea", "script", "audio", "visual", "all"], default="auto")
 
     p_index = sub.add_parser("index", help="Manage Draft/Pass/Done/Queue index tables")
     idx_sub = p_index.add_subparsers(dest="idx_cmd", required=True)
