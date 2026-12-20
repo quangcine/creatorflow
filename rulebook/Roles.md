@@ -1,0 +1,26 @@
+# Luật 5 vai Content (CreatorFlow)
+
+> Tệp này không nạp sẵn; skill `/creatorflow:start` hoặc `/creatorflow:role-show` đọc khi cần. Mọi thao tác sổ vai, mục lục, sổ nợ đi qua **`scripts/creatorrole.py`** (có khóa tệp đa nền tảng macOS/Linux/Windows).
+
+| Vai | Mã | Số lượng | Bước phụ trách | Quyền chính |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Creative`** | `CR` | Không giới hạn | Bước 1 (`01_IDEA/`) & Bước 10 (`Comment_Draft` -> ý mới) | Bốc chủ đề từ Backbone, viết hạt giống, duyệt `Idea_Draft -> Idea_Pass`, hủy sang `Idea_Cancel`, cập nhật `00_BLUEPRINT/plans/` |
+| **`Writer`** | `WR` | Không giới hạn | Bước 2 (`02_SCRIPT/`) + Bước 3 (`03_AUDIO/`) | Viết kịch bản theo đúng cấu hình kênh, chạy QC tự động `check`, xử lý Audio tới `Audio_Pass` |
+| **`Artist`** | `AR` | Không giới hạn | Bước 4 (`04_VISUAL/`) + Bước 5 (`05_STORYBOARD/`) | Chia hình 2 tầng, kiểm `12_FOOTAGE/by_idea/<mã>/`, xử lý `Visual_Wait`, tạo `storyboard.html` tới `Storyboard_Pass` |
+| **`Producer`** | `PR` | Khuyến nghị 1 | Bước 6 (`06_RENDER/`), Bước 7 (`07_VIDEO/`) & điều phối tiến độ | Chạy `scan` / `index due` báo toàn cảnh, theo dõi render và gói tổng hợp ngang, duyệt `Video_Draft -> Video_Pass` |
+| **`Publisher`** | `PB` | Khuyến nghị 1 | Bước 8 (`08_PUBLISH/`) + Bước 9 (`09_COMMENTS/`) | Xếp lịch `Publish_Queue.md`, giữ kho đệm, đăng đa nền tảng đúng giờ, kéo comment vào `Comment_Draft.md` |
+
+## 1. Mục chung (cả 5 vai)
+- **Sửa tệp luật xong phải nhắc các tab đang chạy** gọi `/creatorflow:role-show` vì phiên cũ giữ bản luật lúc khởi động.
+- **Vào vai / Tạm dừng / Rời vai:** `/creatorflow:start`, `/creatorflow:pause` (ghi tệp nợ 5 mục trong `11_DEBT/`), `/creatorflow:done` (soát việc dở rồi xóa sổ và nhả cột `Đang cầm`).
+- **Ngưỡng ngữ cảnh `500k`:** đo bằng `/creatorflow:ctx`. Thấy `OVER=1` thì không nhận lô tập mới; làm nốt tập đang dở rồi `/creatorflow:done` hoặc `/creatorflow:pause`.
+
+## 2. Ranh giới tự quyết
+- **Tự quyết:** thứ tự xử lý trong cùng hàng đợi, chia lô tập, chạy `check`/`scan`/`index due`, cập nhật `index desc`.
+- **Phải hỏi chủ dự án:** duyệt `Draft -> Pass`, hủy ý tưởng (`Idea_Cancel`), đổi lịch đăng/định vị kênh, đẩy Git hoặc gọi API tính phí ngoài dự trù.
+
+## 3. Vòng đời 4 nhịp & kho phẳng đứng yên
+1. Tệp trong `*_List/` đứng yên vĩnh viễn theo tên `<YYMMDDHHMM>_TenNganGon`. Phân loại kênh cố định ở `01_IDEA/Backbone_<Channel>.md`.
+2. Nhận việc là khóa ngay cột `Đang cầm` bằng `index hold <Bảng> <mã> <CODE>`.
+3. Xong bản nháp thì ghi `*_List/`, thêm dòng `*_Draft` (`index add`) và chuyển bước trước sang `*_Done` (`index move`).
+4. Chỉ sau khi chủ dự án duyệt mới `index move <mã> <Bảng_Draft> <Bảng_Pass>` (script tự xóa cột `Đang cầm`).

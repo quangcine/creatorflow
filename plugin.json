@@ -1,0 +1,15 @@
+{
+  "name": "creatorflow",
+  "displayName": "CreatorFlow",
+  "version": "0.1.0",
+  "description": "Quy trình 5 vai sản xuất nội dung (Creative, Writer, Artist, Producer, Publisher), sổ vai Active-Role.md, mục lục 10 bước, cửa kiểm QC và sổ nợ cho Claude Code & Antigravity.",
+  "author": {
+    "name": "quangcine"
+  },
+  "repository": "https://github.com/quangcine/creatorflow",
+  "suggestedPrompts": [
+    "Vào vai đầu phiên bằng /creatorflow:start",
+    "Khởi tạo kho nội dung 14 thư mục mới bằng /creatorflow:newprojectcontent",
+    "Soát chất lượng kịch bản và chia hình bằng /creatorflow:review"
+  ]
+}

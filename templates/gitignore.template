@@ -1,0 +1,69 @@
+# Kho Content CreatorFlow: chặn media nặng, môi trường & tệp vai cục bộ; giữ tài liệu chữ và mã nguồn
+
+# 3D & Scene
+*.blend
+*.blend1
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.mtl
+*.exr
+*.hdr
+*.hdri
+
+# Video & Audio
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.mp3
+*.wav
+*.flac
+*.m4a
+
+# Ảnh & tài liệu nặng
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.heic
+*.tif
+*.tiff
+*.pdf
+*.psd
+*.ai
+*.zip
+*.rar
+*.7z
+
+# Môi trường & bí mật
+.env
+.env.*
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Dữ liệu comment thô kéo về định kỳ
+09_COMMENTS/Comment_Raw/*
+!09_COMMENTS/Comment_Raw/.gitkeep
+
+# Giữ tài liệu và mã nguồn
+!**/*.md
+!**/*.json
+!**/*.py
+!**/*.ts
+!**/*.tsx
+!**/*.html
+!**/*.txt
+!**/.gitkeep
+
+# Sổ vai và khóa cục bộ (đặt SAU ngoại lệ !**/*.md)
+/Active-Role.md
+/.creatorrole.lock

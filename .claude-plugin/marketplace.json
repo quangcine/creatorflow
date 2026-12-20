@@ -1,0 +1,14 @@
+{
+  "name": "creatorflow",
+  "description": "Marketplace của plugin creatorflow: quy trình 5 vai Content (Creative, Writer, Artist, Producer, Publisher) cho Claude Code.",
+  "owner": {
+    "name": "quangcine"
+  },
+  "plugins": [
+    {
+      "name": "creatorflow",
+      "source": "./",
+      "description": "Quy trình 5 vai sản xuất nội dung (Creative, Writer, Artist, Producer, Publisher) kèm sổ vai Active-Role.md, mục lục 10 bước, cửa QC tự động, đo ngữ cảnh và sổ nợ cho nhiều phiên AI song song."
+    }
+  ]
+}
